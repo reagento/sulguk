@@ -260,31 +260,27 @@ class AiogramSulgukMiddleware(BaseRequestMiddleware):
         method.parse_mode = None
 
     def _transform_poll(self, method: SendPoll, bot: Bot):
-        if not self._is_parse_mode_supported(
+        if self._is_parse_mode_supported(
             method, bot, "explanation_parse_mode",
         ):
-            return
+            explanation_result = transform_html(
+                method.explanation,
+                base_url=self._base_url,
+            )
+            method.explanation = explanation_result.text
+            method.explanation_entities = explanation_result.entities
+            method.explanation_parse_mode = None
 
-        explanation_result = transform_html(
-            method.explanation,
-            base_url=self._base_url,
-        )
-        method.explanation = explanation_result.text
-        method.explanation_entities = explanation_result.entities
-        method.explanation_parse_mode = None
-
-        if not self._is_parse_mode_supported(
+        if self._is_parse_mode_supported(
             method, bot, "question_parse_mode",
         ):
-            return
-
-        question_result = transform_html(
-            method.question,
-            base_url=self._base_url,
-        )
-        method.question = question_result.text
-        method.question_entities = question_result.entities
-        method.question_parse_mode = None
+            question_result = transform_html(
+                method.question,
+                base_url=self._base_url,
+            )
+            method.question = question_result.text
+            method.question_entities = question_result.entities
+            method.question_parse_mode = None
 
     def _is_parse_mode_supported(
         self,

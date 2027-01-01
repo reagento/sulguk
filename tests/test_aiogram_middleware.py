@@ -12,6 +12,7 @@ from aiogram.methods import (
     EditEphemeralMessageText,
     EditMessageText,
     SendMessage,
+    SendPoll,
     SendRichMessage,
 )
 from aiogram.types import (
@@ -272,3 +273,37 @@ def test_edit_text_still_uses_entities():
     assert method.text == "x"
     assert method.entities[0]["type"] == "bold"
     assert method.parse_mode is None
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        ("question",),
+        ("explanation",),
+        ("question", "explanation"),
+    ],
+)
+def test_poll_fields_are_processed_independently(fields):
+    texts = {"question": "<b>q</b>", "explanation": "<i>e</i>"}
+    method = SendPoll(
+        chat_id=1,
+        options=["1", "2"],
+        **texts,
+        **{
+            f"{field}_parse_mode": (
+                SULGUK_PARSE_MODE if field in fields else None
+            )
+            for field in texts
+        },
+    )
+
+    process(method)
+
+    for field, source in texts.items():
+        text = getattr(method, field)
+        entities = getattr(method, f"{field}_entities")
+        assert getattr(method, f"{field}_parse_mode") is None
+        if field in fields:
+            assert (text, len(entities)) == (source[3], 1)
+        else:
+            assert (text, entities) == (source, None)
