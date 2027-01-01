@@ -8,3 +8,7 @@ class LinkedMessageNotFoundError(ManagerError):
 
 class ChatNotFoundError(ManagerError):
     pass
+
+
+class MessageTooLongError(ManagerError):
+    pass

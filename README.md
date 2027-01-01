@@ -108,6 +108,32 @@ await bot.send_message(
 )
 ```
 
+## Text operators
+
+`RenderResult` supports slicing and concatenation while keeping Telegram
+entities consistent:
+
+```python
+from sulguk import transform_html
+
+result = transform_html("<b>Hello</b>, <i>world</i>!")
+
+first = result[:3]       # "Hel", the bold entity is clipped to 3 chars
+second = result[3:]      # "lo, world!", entities are recalculated
+combined = first + second  # "Hello, world!" with the same formatting
+```
+
+* `result[start:stop]` or `result.cut(start, stop)` returns a new
+  `RenderResult` with the sliced text. Entities crossing the cut borders are
+  clipped, and entities outside the slice are dropped. Indices are Python
+  string indices; entity offsets and lengths are recalculated in UTF-16 code
+  units. Only slices with step `1` (or no step) are supported.
+* `first + second` or `first.concat(second)` returns a new `RenderResult` with
+  the joined text. Offsets of entities from the second part are shifted by the
+  UTF-16 length of the first part's text.
+
+Operators never mutate their operands.
+
 ## Rich messages (Bot API 10.1+)
 
 `transform_rich` makes an `InputRichMessage` for
@@ -227,4 +253,20 @@ and all its comments. Without `--rich`, the CLI sends text with entities.
 sulguk send @channel post.html comment.html --rich
 sulguk send @channel post.html --rich blocks --base-url https://example.com/
 sulguk edit 'https://t.me/channel/1?comment=42' comment.html --rich html
+```
+
+### Splitting long messages
+
+Pass `--split` to `send` to break files longer than Telegram's 4096 UTF-16
+code units limit into several messages. The flag is available only in the
+regular text-with-entities mode and cannot be combined with `--rich`.
+
+Parts of the main post are sent as consecutive messages to the channel.
+Parts of a comment are sent as replies: the first part replies to the post,
+and each following part replies to the previous part. `edit` does not support
+`--split` and fails if the message exceeds the limit.
+
+```shell
+sulguk send @channel long_post.html --split
+sulguk send @channel post.html long_comment.html --split
 ```

@@ -5,9 +5,10 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import InputRichMessage, LinkPreviewOptions
 
 from .chat_info import get_chat
-from .exceptions import LinkedMessageNotFoundError
+from .exceptions import LinkedMessageNotFoundError, MessageTooLongError
 from .message import load_message
 from .params import EditArgs
+from .split import MAX_MESSAGE_LENGTH, utf16_len
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +28,19 @@ async def edit(bot: Bot, args: EditArgs) -> None:
         message_id = args.destination.post_id
 
     data = load_message(args.file, args)
+    if not isinstance(data, InputRichMessage):
+        length = utf16_len(data.text)
+        if length > MAX_MESSAGE_LENGTH:
+            logger.error(
+                "Message is too long to edit: %s UTF-16 code units "
+                "(limit is %s)",
+                length,
+                MAX_MESSAGE_LENGTH,
+            )
+            raise MessageTooLongError(
+                f"Message is too long to edit: {length} UTF-16 code units "
+                f"(limit is {MAX_MESSAGE_LENGTH})",
+            )
     try:
         if isinstance(data, InputRichMessage):
             await bot.edit_message_text(

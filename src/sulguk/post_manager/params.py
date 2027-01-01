@@ -14,6 +14,7 @@ class SendArgs:
     file: list[str]
     base_url: str | None
     rich: RichMode | None
+    split: bool = False
 
 
 @dataclass
@@ -50,13 +51,21 @@ def init_parser() -> ArgumentParser:
         choices=["poll", "getChat"],
         default="poll",
     )
+    sender.add_argument(
+        "--split",
+        action="store_true",
+        help="Split messages longer than 4096 UTF-16 code units",
+    )
     editor.add_argument("file")
     return root
 
 
 def parse_args(argv: list[str] | None = None) -> SendArgs | EditArgs:
-    args = init_parser().parse_args(argv)
+    parser = init_parser()
+    args = parser.parse_args(argv)
     if args.command == "send":
+        if args.split and args.rich is not None:
+            parser.error("--split cannot be used with --rich")
         return SendArgs(
             command="send",
             mode=args.mode,
@@ -64,6 +73,7 @@ def parse_args(argv: list[str] | None = None) -> SendArgs | EditArgs:
             file=args.file,
             base_url=args.base_url,
             rich=args.rich,
+            split=args.split,
         )
     return EditArgs(
         command="edit",

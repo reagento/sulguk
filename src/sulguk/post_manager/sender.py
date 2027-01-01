@@ -15,7 +15,7 @@ from aiogram.types import (
 from .chat_info import get_chat
 from .exceptions import LinkedMessageNotFoundError
 from .links import make_link, unparse_link
-from .message import TextMessage, load_message
+from .message import TextMessage, load_messages
 from .params import SendArgs
 
 logger = logging.getLogger(__name__)
@@ -59,7 +59,9 @@ class EventListener:
         self.message: Message | None = None
 
     async def on_message(
-        self, message: Message, dispatcher: Dispatcher,
+        self,
+        message: Message,
+        dispatcher: Dispatcher,
     ) -> None:
         self.message = message
         await dispatcher.stop_polling()
@@ -85,7 +87,8 @@ async def get_linked_message_polling(
 
 
 LinkedMessageLookup = Callable[
-    [Bot, ChatFullInfo, Message], Awaitable[Message | None],
+    [Bot, ChatFullInfo, Message],
+    Awaitable[Message | None],
 ]
 get_linked_message: dict[str, LinkedMessageLookup] = {
     "poll": get_linked_message_polling,
@@ -114,26 +117,60 @@ async def send_message(
     )
 
 
+async def send_file(
+    bot: Bot,
+    chat_id: int,
+    filename: str,
+    args: SendArgs,
+    reply_to: int | None = None,
+) -> list[Message]:
+    content = load_messages(filename, args)
+    parts: list[TextMessage | InputRichMessage]
+    if isinstance(content, InputRichMessage):
+        parts = [content]
+    else:
+        parts = content
+
+    sent: list[Message] = []
+    reply_parameters = (
+        ReplyParameters(message_id=reply_to) if reply_to is not None else None
+    )
+    for part in parts:
+        message = await send_message(
+            bot,
+            chat_id=chat_id,
+            content=part,
+            reply_parameters=reply_parameters,
+        )
+        sent.append(message)
+        if reply_to is not None:
+            reply_parameters = ReplyParameters(message_id=message.message_id)
+    return sent
+
+
 async def send(bot: Bot, args: SendArgs) -> None:
     chat = await get_chat(bot, args.destination.group_id)
-    data = load_message(args.file[0], args)
-    message = await send_message(bot, chat.id, data)
+    post_parts = await send_file(bot, chat.id, args.file[0], args)
+    message = post_parts[0]
     message_link = make_link(chat, message)
     logger.info("Message sent: %s", unparse_link(message_link))
+    for part in post_parts[1:]:
+        part_link = make_link(chat, part)
+        logger.info("Message part sent: %s", unparse_link(part_link))
     if len(args.file) < 2:
         return
     linked_message = await get_linked_message[args.mode](bot, chat, message)
     if not linked_message:
         logger.error("Cannot load linked message to leave a comment")
         raise LinkedMessageNotFoundError("No linked message found")
-    reply = ReplyParameters(message_id=linked_message.message_id)
     for file in args.file[1:]:
-        data = load_message(file, args)
-        comment = await send_message(
+        comment_parts = await send_file(
             bot,
             chat_id=linked_message.chat.id,
-            content=data,
-            reply_parameters=reply,
+            filename=file,
+            args=args,
+            reply_to=linked_message.message_id,
         )
-        comment_link = make_link(chat, message, comment)
-        logger.info("Comment sent: %s", unparse_link(comment_link))
+        for comment in comment_parts:
+            comment_link = make_link(chat, message, comment)
+            logger.info("Comment sent: %s", unparse_link(comment_link))
