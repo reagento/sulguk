@@ -35,12 +35,16 @@ def to_roman(value: int) -> str:
 def to_letters(value: int) -> str:
     result = ""
     while value > 0:
-        value, y = divmod(value, len(ascii_uppercase))
-        result += ascii_uppercase[y - 1]
+        value, y = divmod(value - 1, len(ascii_uppercase))
+        result += ascii_uppercase[y]
     return result[::-1]
 
 
 def int_to_number(value: int, format: NumberFormat) -> str:
+    # zero and negative numbers have no letters or roman numerals,
+    # browsers show them as decimal
+    if value <= 0:
+        return str(value)
     if format is NumberFormat.DECIMAL:
         return str(value)
     elif format is NumberFormat.LETTERS_UPPER:

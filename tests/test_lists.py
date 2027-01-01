@@ -188,3 +188,21 @@ def test_unknown_numbering_type_is_decimal():
     result = transform_html('<ol type="disc"><li>a</li><li>b</li></ol>')
 
     assert result.text == "1. a\n2. b\n"
+
+
+def test_letters_after_z():
+    result = transform_html(
+        '<ol type="A" start="25"><li>a</li><li>b</li><li>c</li>'
+        '<li value="52">d</li><li>e</li></ol>',
+    )
+
+    assert result.text == "Y. a\nZ. b\nAA. c\nAZ. d\nBA. e\n"
+
+
+def test_no_letters_or_roman_below_one():
+    for list_type in "aAiI":
+        result = transform_html(
+            f'<ol type="{list_type}" start="-1"><li>a</li><li>b</li></ol>',
+        )
+
+        assert result.text == "-1. a\n0. b\n"
