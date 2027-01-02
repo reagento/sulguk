@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from functools import cached_property, partial
 from typing import Any, Callable, List, Optional, ParamSpec, Tuple
 
-from .data import LANG_CLASS_PREFIX
+from .data import LANG_CLASS_PREFIX, UnknownTagMode
 from .entities import (
     Blockquote,
     Bold,
@@ -47,13 +47,24 @@ OL_FORMAT = {
 
 
 class Mapper:
-    def __init__(self, base_url: str | None = None):
+    def __init__(
+        self,
+        base_url: str | None = None,
+        unknown_tag_mode: UnknownTagMode = UnknownTagMode.RAISE,
+    ):
         self._base_url = base_url
+        self._unknown_tag_mode = UnknownTagMode(unknown_tag_mode)
 
     def match(self, tag: str, attrs: Attrs) -> EntityPair:
         factory = self._map.get(tag)
         if factory is None:
-            raise ValueError(f"Unsupported tag: {tag}")
+            if self._unknown_tag_mode is UnknownTagMode.RAISE:
+                raise ValueError(f"Unsupported tag: {tag}")
+            if self._unknown_tag_mode is UnknownTagMode.IGNORE:
+                return None, Stub()
+            if self._unknown_tag_mode is UnknownTagMode.SPAN:
+                return None, Group()
+            return None, Group(block=True)
         inner, entity = factory(attrs)
         return inner, entity
 

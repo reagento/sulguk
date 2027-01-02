@@ -17,6 +17,13 @@ class NumberFormat(Enum):
     LETTERS_UPPER = "LETTERS_UPPER"
 
 
+class UnknownTagMode(str, Enum):
+    RAISE = "raise"
+    IGNORE = "ignore"
+    SPAN = "span"
+    DIV = "div"
+
+
 class User(TypedDict):
     id: int
 

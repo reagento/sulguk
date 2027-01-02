@@ -2,13 +2,18 @@ from typing import Any
 
 from lxml.etree import Element, ElementTree
 
+from .data import UnknownTagMode
 from .entities import Entity, Group, Stub, Text
 from .mapper import Attrs, Mapper
 
 
 class Walker:
-    def __init__(self, base_url: str | None = None):
-        self.mapper = Mapper(base_url)
+    def __init__(
+        self,
+        base_url: str | None = None,
+        unknown_tag_mode: UnknownTagMode = UnknownTagMode.RAISE,
+    ):
+        self.mapper = Mapper(base_url, unknown_tag_mode=unknown_tag_mode)
 
     def walk(self, tree: ElementTree) -> Group:
         root = tree.getroot()
