@@ -1,11 +1,12 @@
 __all__ = [
     "SULGUK_PARSE_MODE",
     "RenderResult",
+    "UnknownTagMode",
     "transform_html",
     "transform_rich",
 ]
 
-from .data import SULGUK_PARSE_MODE
+from .data import SULGUK_PARSE_MODE, UnknownTagMode
 from .rich import transform_rich
 from .wrapper import RenderResult, transform_html
 

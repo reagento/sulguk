@@ -5,7 +5,7 @@ from typing import List, Optional
 from html5lib import HTMLParser, getTreeBuilder
 from lxml import etree
 
-from .data import MessageEntity
+from .data import MessageEntity, UnknownTagMode
 from .render.state import State
 from .walker import Walker
 
@@ -38,12 +38,13 @@ def transform_html(
     raw_html: Optional[str],
     base_url: Optional[str] = None,
     strict: bool = False,
+    unknown_tag_mode: UnknownTagMode = UnknownTagMode.RAISE,
 ) -> RenderResult:
     if raw_html is None or raw_html.strip() == "":
         return RenderResult(text="", entities=[])
 
     doc = parse_html(raw_html, strict=strict)
-    root = Walker(base_url).walk(doc)
+    root = Walker(base_url, unknown_tag_mode=unknown_tag_mode).walk(doc)
     state = State()
     root.render(state)
     return RenderResult(text=state.canvas.text, entities=state.entities)
